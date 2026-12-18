@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>dawlobDr1</title>
+<style>
+  :root{
+    --bg: #14171a;
+    --panel: #1c2024;
+    --panel-2: #20262b;
+    --line: #2c333a;
+    --led-off: #3a4149;
+    --led-on: #ff8a3d;
+    --led-glow: rgba(255,138,61,0.55);
+    --text: #e7e9eb;
+    --text-dim: #8a929a;
+    --ok: #52c97a;
+    --err: #e5555a;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background: radial-gradient(ellipse at 50% -10%, #1a1f24 0%, var(--bg) 55%);
+    color: var(--text);
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-height:100vh;
+    padding: 24px;
+  }
+
+  .device{
+    width: 100%;
+    max-width: 380px;
+    background: linear-gradient(180deg, var(--panel) 0%, #181b1e 100%);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: 0 30px 60px -20px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.02);
+    padding: 28px 24px 24px;
+    position: relative;
+    overflow:hidden;
+  }
+
+  .device::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    background: repeating-linear-gradient(
+      115deg,
+      rgba(255,255,255,0.015) 0px,
+      rgba(255,255,255,0.015) 1px,
+      transparent 1px,
+      transparent 5px
+    );
+    pointer-events:none;
+  }
+
+  .brand{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    margin-bottom: 22px;
+  }
+  .brand-name{
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    font-family: 'Consolas', 'Courier New', monospace;
+  }
+  .brand-name span{ color: var(--led-on); }
+  .brand-sub{
+    font-size: 11px;
+    color: var(--text-dim);
+    font-family: 'Consolas','Courier New', monospace;
+  }
+
+  .screen{
+    background: #0e1113;
+    border: 1px solid #262c31;
+    border-radius: 10px;
+    padding: 18px 16px;
+    margin-bottom: 20px;
+    text-align:center;
+  }
+
+  .screen-label{
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: 10px;
+  }
+
+  .dots{
+    display:flex;
+    justify-content:center;
+    gap: 14px;
+    height: 22px;
+    align-items:center;
+  }
+  .dot{
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--led-off);
+    transition: all .15s ease;
+  }
+  .dot.filled{
+    background: var(--led-on);
+    box-shadow: 0 0 10px 2px var(--led-glow);
+  }
+  .dot.err{
+    background: var(--err);
+    box-shadow: 0 0 10px 2px rgba(229,85,90,0.5);
+  }
+
+  .status-msg{
+    margin-top: 10px;
+    font-size: 12px;
+    min-height: 16px;
+    color: var(--text-dim);
+  }
+  .status-msg.err{ color: var(--err); }
+  .status-msg.ok{ color: var(--ok); }
+
+  .keypad{
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .key{
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 18px;
+    font-family: 'Consolas','Courier New', monospace;
+    padding: 16px 0;
+    cursor:pointer;
+    user-select:none;
+    transition: background .1s ease, transform .05s ease;
+  }
+  .key:active{
+    background: #262d33;
+    transform: scale(0.97);
+  }
+  .key.wide{
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+
+  /* dashboard */
+  .dash{
+    display:none;
+  }
+  .dash.active{ display:block; }
+  .lock.hidden{ display:none; }
+
+  .dash-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom: 18px;
+  }
+  .dash-title{
+    font-size: 15px;
+    font-weight:600;
+  }
+  .dash-title .id{
+    font-family:'Consolas','Courier New', monospace;
+    color: var(--led-on);
+  }
+  .logout{
+    font-size: 11px;
+    color: var(--text-dim);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 6px 10px;
+    cursor:pointer;
+    background: transparent;
+  }
+  .logout:hover{ border-color:#3a4149; color: var(--text); }
+
+  .card{
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+  .card-row{
+    display:flex;
+    justify-content:space-between;
+    font-size: 13px;
+    margin-bottom: 4px;
+  }
+  .card-row .k{ color: var(--text-dim); }
+  .card-row .v{ font-family:'Consolas','Courier New', monospace; }
+
+  .code-display{
+    text-align:center;
+    padding: 20px 14px;
+  }
+  .code-display-label{
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+  }
+  .code-display-value{
+    font-family: 'Consolas','Courier New', monospace;
+    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: 6px;
+    color: var(--led-on);
+    text-shadow: 0 0 16px var(--led-glow);
+  }
+  .code-special-line{
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--line);
+    display:flex;
+    justify-content:center;
+    align-items:baseline;
+    gap: 10px;
+  }
+  .code-special-label{
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+  .code-special-value{
+    font-family: 'Consolas','Courier New', monospace;
+    font-size: 18px;
+    letter-spacing: 3px;
+    color: var(--text);
+  }
+
+  .pulse{
+    display:inline-block;
+    width:7px; height:7px;
+    border-radius:50%;
+    background: var(--ok);
+    box-shadow: 0 0 6px 1px rgba(82,201,122,0.6);
+    margin-left:6px;
+  }
+
+  @keyframes shake{
+    0%,100%{ transform: translateX(0); }
+    20%{ transform: translateX(-6px); }
+    40%{ transform: translateX(6px); }
+    60%{ transform: translateX(-4px); }
+    80%{ transform: translateX(4px); }
+  }
+  .shake{ animation: shake .3s ease; }
+
+  .next-btn{
+    width:100%;
+    margin-top: 6px;
+    background: var(--led-on);
+    color: #1a1204;
+    border: none;
+    border-radius: 10px;
+    padding: 13px 0;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor:pointer;
+    transition: filter .1s ease, transform .05s ease;
+  }
+  .next-btn:hover{ filter: brightness(1.08); }
+  .next-btn:active{ transform: scale(0.98); }
+
+  .pwpage{
+    display:none;
+  }
+  .pwpage.active{
+    display:block;
+  }
+
+  .pw-label{
+    display:block;
+    text-align:right;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin: 12px 0 6px;
+  }
+  .pw-input{
+    width:100%;
+    background: #14171a;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 11px 12px;
+    font-size: 14px;
+    font-family: 'Consolas','Courier New', monospace;
+    text-align:right;
+    outline:none;
+  }
+  .pw-input:focus{
+    border-color: var(--led-on);
+    box-shadow: 0 0 0 2px rgba(255,138,61,0.15);
+  }
+
+  .homepage{
+    display:none;
+  }
+  .homepage.active{
+    display:block;
+  }
+  .welcome-card{
+    text-align:center;
+    padding: 20px 14px;
+  }
+  .welcome-title{
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .welcome-sub{
+    font-size: 12px;
+    color: var(--ok);
+  }
+
+  .next-btn.btn-green{
+    background: var(--ok);
+    color: #06210f;
+    margin-top: 10px;
+  }
+  .next-btn.btn-red{
+    background: var(--err);
+    color: #2a0708;
+    margin-top: 10px;
+  }
+  .next-btn.btn-yellow{
+    background: #e8c04d;
+    color: #2a2205;
+    margin-top: 10px;
+  }
+  .next-btn.btn-black{
+    background: #0c0e10;
+    color: var(--text);
+    border: 1px solid #2c333a;
+    margin-top: 10px;
+  }
+  .code-reveal-box{
+    text-align:center;
+    padding: 16px 14px;
+  }
+  .code-reveal-box.hidden{
+    display:none;
+  }
+
+  .chatpage{
+    display:none;
+  }
+  .chatpage.active{
+    display:block;
+  }
+  .chat-box{
+    min-height: 220px;
+    max-height: 320px;
+    overflow-y:auto;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    padding: 14px;
+  }
+  .chat-msg{
+    max-width: 80%;
+    padding: 9px 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height:1.5;
+  }
+  .chat-msg-in{
+    align-self:flex-start;
+    background: #262d33;
+    color: var(--text);
+    border-bottom-right-radius: 2px;
+  }
+  .chat-msg-out{
+    align-self:flex-end;
+    background: var(--led-on);
+    color: #1a1204;
+    border-bottom-left-radius: 2px;
+  }
+  .chat-input-row{
+    display:flex;
+    gap: 8px;
+  }
+  .chat-input-row .pw-input{
+    flex:1;
+    text-align:right;
+  }
+
+  .emailpage{
+    display:none;
+  }
+  .emailpage.active{
+    display:block;
+  }
+
+  .scanpage{ display:none; }
+  .scanpage.active{ display:block; }
+  .scan-card{ padding:0; overflow:hidden; background:#000; }
+  .scan-video{
+    width:100%;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    display:block;
+    background:#000;
+  }
+  .scan-result{ text-align:center; margin-top:10px; }
+  .scan-result-text{
+    font-family:'Consolas','Courier New', monospace;
+    font-size:13px;
+    word-break:break-all;
+    direction:ltr;
+    margin-top:6px;
+  }
+
+  .paypage{ display:none; }
+  .paypage.active{ display:block; }
+
+  .imgscanpage{ display:none; }
+  .imgscanpage.active{ display:block; }
+
+  .sitepage{ display:none; }
+  .sitepage.active{ display:block; }
+  .site-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    font-size:13px;
+    padding:8px 0;
+    border-bottom:1px solid var(--line);
+  }
+  .site-row:last-child{ border-bottom:none; }
+  .site-row a{
+    font-family:'Consolas','Courier New', monospace;
+    font-size:12px;
+    color: var(--led-on);
+    direction:ltr;
+    word-break:break-all;
+    text-decoration:none;
+  }
+
+  .friendspage{
+    display:none;
+  }
+  .friendspage.active{
+    display:block;
+  }
+  .friends-list{
+    margin-top: 12px;
+  }
+  .friends-empty{
+    text-align:center;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .friend-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    font-size: 13px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .friend-row:last-child{
+    border-bottom: none;
+  }
+  .friend-row .friend-contact{
+    font-family:'Consolas','Courier New', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  .knetpage{
+    display:none;
+  }
+  .knetpage.active{
+    display:block;
+  }
+  .knet-status-card{
+    text-align:center;
+    padding: 24px 14px;
+  }
+  .knet-status-title{
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .knet-status-sub{
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+</style>
+</head>
+<body>
+
+<div class="device">
+  <div class="brand">
+    <div class="brand-name">dawlob<span>Dr1</span></div>
+    <div class="brand-sub">قفل الدخول</div>
+  </div>
+
+  <div class="lock" id="lock">
+    <div class="screen" id="screen">
+      <div class="screen-label">أدخل كود الدخول</div>
+      <div class="dots" id="dots">
+        <div class="dot"></div>
+        <div class="dot"></div>
+        <div class="dot"></div>
+        <div class="dot"></div>
+        <div class="dot"></div>
+      </div>
+      <div class="status-msg" id="statusMsg"></div>
+    </div>
+
+    <div class="keypad">
+      <button class="key" data-k="1">1</button>
+      <button class="key" data-k="2">2</button>
+      <button class="key" data-k="3">3</button>
+      <button class="key" data-k="4">4</button>
+      <button class="key" data-k="5">5</button>
+      <button class="key" data-k="6">6</button>
+      <button class="key" data-k="7">7</button>
+      <button class="key" data-k="8">8</button>
+      <button class="key" data-k="9">9</button>
+      <button class="key wide" data-k="clear">مسح</button>
+      <button class="key" data-k="0">0</button>
+      <button class="key wide" data-k="back">⌫</button>
+    </div>
+  </div>
+
+  <div class="dash" id="dash">
+    <div class="dash-header">
+      <div class="dash-title">الوحدة <span class="id">#20156</span></div>
+      <button class="logout" id="logoutBtn">خروج</button>
+    </div>
+
+    <div class="card code-display">
+      <div class="code-display-label">كود الدخول</div>
+      <div class="code-display-value">20156</div>
+      <div class="code-special-line">
+        <span class="code-special-label">كود خاص</span>
+        <span class="code-special-value">1006</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-row"><span class="k">الحالة</span><span class="v"><span class="pulse"></span>متصل</span></div>
+      <div class="card-row"><span class="k">آخر دخول</span><span class="v" id="lastLogin">—</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-row"><span class="k">التطبيق</span><span class="v">dawlobDr1</span></div>
+    </div>
+
+    <button class="next-btn" id="nextBtn">التالي</button>
+  </div>
+
+  <div class="pwpage" id="pwPage">
+    <div class="dash-header">
+      <div class="dash-title">تسجيل كلمة المرور</div>
+      <button class="logout" id="pwBackBtn">رجوع</button>
+    </div>
+
+    <div class="screen" style="text-align:right;">
+      <div class="screen-label" style="text-align:right; margin-bottom:14px;">حط كلمة مرور للتطبيق dawlobDr1</div>
+
+      <label class="pw-label" for="pw1">كلمة المرور</label>
+      <input type="password" id="pw1" class="pw-input" placeholder="اكتب كلمة المرور" autocomplete="new-password">
+
+      <label class="pw-label" for="pw2">تأكيد كلمة المرور</label>
+      <input type="password" id="pw2" class="pw-input" placeholder="أعد كتابة كلمة المرور" autocomplete="new-password">
+
+      <div class="status-msg" id="pwStatus" style="text-align:right;"></div>
+    </div>
+
+    <button class="next-btn" id="pwSaveBtn">حفظ كلمة المرور</button>
+  </div>
+
+  <div class="homepage" id="homePage">
+    <div class="dash-header">
+      <div class="dash-title">الصفحة الرئيسية</div>
+    </div>
+
+    <div class="card welcome-card">
+      <div class="welcome-title">أهلاً بيك في dawlobDr1</div>
+      <div class="welcome-sub">حسابك جاهز ومفعّل</div>
+    </div>
+
+    <div class="card">
+      <div class="card-row"><span class="k">رقم الحساب</span><span class="v">#20156</span></div>
+      <div class="card-row"><span class="k">كلمة المرور</span><span class="v">••••••</span></div>
+      <div class="card-row"><span class="k">الحالة</span><span class="v"><span class="pulse"></span>مفعّل</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-row"><span class="k">التطبيق</span><span class="v">dawlobDr1</span></div>
+      <div class="card-row"><span class="k">آخر دخول</span><span class="v" id="homeLastLogin">—</span></div>
+    </div>
+
+    <div class="card code-reveal-box hidden" id="codeRevealBox">
+      <div class="code-display-label">الكود</div>
+      <div class="code-display-value">20156</div>
+    </div>
+
+    <button class="next-btn btn-green" id="showCodeBtn">عرض الكود</button>
+    <button class="next-btn btn-yellow" id="badrPayBtn">دفع أبل بدر</button>
+    <div class="status-msg" id="payStatus" style="text-align:center;"></div>
+    <button class="next-btn btn-black" id="chatLoginBtn">دخول chat</button>
+    <button class="next-btn" id="friendsBtn" style="margin-top:10px;">تسجيل مع الأصدقاء</button>
+    <button class="next-btn" id="scanBtn" style="margin-top:10px;">سكان QR</button>
+    <button class="next-btn" id="imgScanBtn" style="margin-top:10px;">سكان صورة</button>
+    <button class="next-btn btn-yellow" id="openPayBtn">فتح موقع الدفع</button>
+    <button class="next-btn" id="siteBtn" style="margin-top:10px;">إضافة موقع</button>
+    <button class="next-btn btn-red" id="homeLogoutBtn">تسجيل الخروج</button>
+  </div>
+
+  <div class="scanpage" id="scanPage">
+    <div class="dash-header">
+      <div class="dash-title">سكان QR</div>
+      <button class="logout" id="scanBackBtn">رجوع</button>
+    </div>
+
+    <div class="card scan-card">
+      <video id="scanVideo" class="scan-video" playsinline muted></video>
+      <canvas id="scanCanvas" style="display:none;"></canvas>
+    </div>
+
+    <div class="status-msg" id="scanStatus" style="text-align:center;">وجّه الكاميرا على كود QR</div>
+
+    <div class="card scan-result" id="scanResult" style="display:none;">
+      <div class="code-display-label">نتيجة السكان</div>
+      <div class="scan-result-text" id="scanResultText"></div>
+    </div>
+
+    <button class="next-btn" id="scanOpenBtn" style="display:none;">فتح الرابط</button>
+    <button class="next-btn btn-black" id="scanAgainBtn" style="display:none;">سكان مرة تانية</button>
+    <button class="next-btn btn-black" id="goquooBtn">فتح goquoo.com/ar</button>
+  </div>
+
+  <div class="paypage" id="payPage">
+    <div class="dash-header">
+      <div class="dash-title">موقع الدفع</div>
+      <button class="logout" id="payBackBtn">رجوع</button>
+    </div>
+
+    <div id="payForm">
+      <div class="screen" style="text-align:right;">
+        <label class="pw-label" for="payAmount" style="margin-top:0;">المبلغ</label>
+        <input type="number" id="payAmount" class="pw-input" placeholder="0.000" min="0" step="0.001" inputmode="decimal">
+        <div class="status-msg" id="payFormStatus" style="text-align:right;"></div>
+      </div>
+      <button class="next-btn btn-yellow" id="payNowBtn">ادفع الآن</button>
+      <div class="status-msg" style="text-align:center;">تجربة داخل التطبيق، مفيش دفع حقيقي</div>
+    </div>
+
+    <div id="payDone" style="display:none;">
+      <div class="card knet-status-card">
+        <div class="knet-status-title">تم الدفع في dawlobDr1</div>
+        <div class="knet-status-sub" id="payDoneAmount"></div>
+      </div>
+      <button class="next-btn" id="payHomeBtn">الصفحة الرئيسية</button>
+    </div>
+  </div>
+
+  <div class="imgscanpage" id="imgScanPage">
+    <div class="dash-header">
+      <div class="dash-title">سكان صورة</div>
+      <button class="logout" id="imgScanBackBtn">رجوع</button>
+    </div>
+
+    <div class="screen" style="text-align:right;">
+      <div class="screen-label" style="text-align:right; margin-bottom:10px;">اختار صورة فيها كود QR</div>
+      <input type="file" id="imgScanFile" accept="image/*" class="pw-input" style="text-align:right;">
+      <img id="imgScanPreview" alt="" style="display:none; width:100%; margin-top:12px; border-radius:8px;">
+      <div class="status-msg" id="imgScanStatus" style="text-align:right;"></div>
+    </div>
+
+    <div class="card scan-result" id="imgScanResult" style="display:none;">
+      <div class="code-display-label">نتيجة السكان</div>
+      <div class="scan-result-text" id="imgScanResultText"></div>
+    </div>
+
+    <label class="pw-label" for="carupUrl">رابط موقع car up (تأجير السيارات)</label>
+    <input type="text" id="carupUrl" class="pw-input" placeholder="الصق رابط الموقع هنا" dir="ltr" style="text-align:left;">
+
+    <button class="next-btn btn-green" id="carupOpenBtn" style="margin-top:12px;">فتح موقع car up</button>
+  </div>
+
+  <div class="sitepage" id="sitePage">
+    <div class="dash-header">
+      <div class="dash-title">إضافة موقع</div>
+      <button class="logout" id="siteBackBtn">رجوع</button>
+    </div>
+
+    <div class="screen" style="text-align:right;">
+      <label class="pw-label" for="siteName" style="margin-top:0;">اسم الموقع</label>
+      <input type="text" id="siteName" class="pw-input" placeholder="مثال: goquoo">
+
+      <label class="pw-label" for="siteUrl">رابط الموقع</label>
+      <input type="text" id="siteUrl" class="pw-input" placeholder="goquoo.com/ar/" dir="ltr" style="text-align:left;">
+
+      <div class="status-msg" id="siteStatus" style="text-align:right;"></div>
+    </div>
+
+    <button class="next-btn" id="siteAddBtn">إضافة الموقع</button>
+
+    <div class="card friends-list" id="siteList">
+      <div class="friends-empty" id="siteEmpty">لسه ما فيش مواقع مضافة</div>
+    </div>
+  </div>
+
+  <div class="friendspage" id="friendsPage">
+    <div class="dash-header">
+      <div class="dash-title">تسجيل مع الأصدقاء</div>
+      <button class="logout" id="friendsBackBtn">رجوع</button>
+    </div>
+
+    <div class="screen" style="text-align:right;">
+      <div class="screen-label" style="text-align:right; margin-bottom:14px;">ضيف صديق عشان يسجل معاك في dawlobDr1</div>
+
+      <label class="pw-label" for="friendName">اسم الصديق</label>
+      <input type="text" id="friendName" class="pw-input" placeholder="اكتب اسم الصديق">
+
+      <label class="pw-label" for="friendContact">البريد أو رقم الهاتف</label>
+      <input type="text" id="friendContact" class="pw-input" placeholder="example@email.com أو رقم الهاتف">
+
+      <div class="status-msg" id="friendsStatus" style="text-align:right;"></div>
+    </div>
+
+    <button class="next-btn" id="friendAddBtn">إضافة صديق</button>
+
+    <div class="card friends-list" id="friendsList">
+      <div class="friends-empty" id="friendsEmpty">لسه ما فيش أصدقاء مضافين</div>
+    </div>
+  </div>
+
+  <div class="chatpage" id="chatPage">
+    <div class="dash-header">
+      <div class="dash-title">Chat</div>
+      <button class="logout" id="chatBackBtn">رجوع</button>
+    </div>
+
+    <div class="card chat-box" id="chatBox">
+      <div class="chat-msg chat-msg-in">أهلاً، إزاي أقدر أساعدك؟</div>
+    </div>
+
+    <div class="chat-input-row">
+      <input type="text" id="chatInput" class="pw-input" placeholder="اكتب رسالتك">
+      <button class="next-btn btn-black" id="chatSendBtn" style="width:auto; padding:11px 18px;">إرسال</button>
+    </div>
+
+    <button class="next-btn" id="chatNextBtn">التالي</button>
+  </div>
+
+  <div class="emailpage" id="emailPage">
+    <div class="dash-header">
+      <div class="dash-title">تسجيل البريد الإلكتروني</div>
+      <button class="logout" id="emailBackBtn">رجوع</button>
+    </div>
+
+    <div class="screen" style="text-align:right;">
+      <div class="screen-label" style="text-align:right; margin-bottom:14px;">حط البريد الإلكتروني بتاعك لـ dawlobDr1</div>
+
+      <label class="pw-label" for="emailInput">البريد الإلكتروني</label>
+      <input type="email" id="emailInput" class="pw-input" placeholder="example@email.com" autocomplete="email">
+
+      <div class="status-msg" id="emailStatus" style="text-align:right;"></div>
+    </div>
+
+    <button class="next-btn" id="emailSaveBtn">حفظ البريد</button>
+    <button class="next-btn" id="emailNextBtn">التالي</button>
+  </div>
+
+  <div class="knetpage" id="knetPage">
+    <div class="dash-header">
+      <div class="dash-title">K-Net</div>
+      <button class="logout" id="knetBackBtn">رجوع</button>
+    </div>
+
+    <div class="card knet-status-card">
+      <div class="knet-status-title">K-Net يوجد</div>
+      <div class="knet-status-sub">الشبكة متاحة ومتصلة</div>
+    </div>
+
+    <div class="card">
+      <div class="card-row"><span class="k">الخدمة</span><span class="v">K-Net</span></div>
+      <div class="card-row"><span class="k">الحالة</span><span class="v">متاحة</span></div>
+    </div>
+
+    <button class="next-btn" id="knetContinueBtn">متابعة</button>
+  </div>
+
+</div>
+
+<script>
+  const CODE = "20156";
+  let entered = "";
+  const dotsEl = document.getElementById('dots');
+  const statusMsg = document.getElementById('statusMsg');
+  const screen = document.getElementById('screen');
+  const lock = document.getElementById('lock');
+  const dash = document.getElementById('dash');
+  const lastLogin = document.getElementById('lastLogin');
+
+  function renderDots(){
+    const dots = dotsEl.querySelectorAll('.dot');
+    dots.forEach((d,i)=>{
+      d.classList.remove('filled','err');
+      if(i < entered.length) d.classList.add('filled');
+    });
+  }
+
+  function setStatus(msg, type){
+    statusMsg.textContent = msg;
+    statusMsg.className = 'status-msg' + (type ? ' ' + type : '');
+  }
+
+  function tryUnlock(){
+    if(entered === CODE){
+      setStatus('تم فتح القفل', 'ok');
+      const now = new Date();
+      lastLogin.textContent = now.toLocaleString('ar-EG');
+      setTimeout(()=>{
+        lock.classList.add('hidden');
+        dash.classList.add('active');
+      }, 350);
+    } else {
+      setStatus('كود غير صحيح', 'err');
+      const dots = dotsEl.querySelectorAll('.dot');
+      dots.forEach(d=>{ d.classList.remove('filled'); d.classList.add('err'); });
+      screen.classList.add('shake');
+      setTimeout(()=>{
+        screen.classList.remove('shake');
+        entered = "";
+        renderDots();
+        setStatus('');
+      }, 500);
+    }
+  }
+
+  document.querySelectorAll('.key').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const k = btn.dataset.k;
+      if(k === 'clear'){
+        entered = "";
+        setStatus('');
+        renderDots();
+        return;
+      }
+      if(k === 'back'){
+        entered = entered.slice(0,-1);
+        setStatus('');
+        renderDots();
+        return;
+      }
+      if(entered.length >= 5) return;
+      entered += k;
+      renderDots();
+      if(entered.length === 5){
+        setTimeout(tryUnlock, 150);
+      }
+    });
+  });
+
+  document.getElementById('logoutBtn').addEventListener('click', ()=>{
+    entered = "";
+    renderDots();
+    setStatus('');
+    dash.classList.remove('active');
+    lock.classList.remove('hidden');
+  });
+
+  const pwPage = document.getElementById('pwPage');
+  const nextBtn = document.getElementById('nextBtn');
+  const pwBackBtn = document.getElementById('pwBackBtn');
+  const pwSaveBtn = document.getElementById('pwSaveBtn');
+  const pw1 = document.getElementById('pw1');
+  const pw2 = document.getElementById('pw2');
+  const pwStatus = document.getElementById('pwStatus');
+
+  nextBtn.addEventListener('click', ()=>{
+    dash.classList.remove('active');
+    pwPage.classList.add('active');
+  });
+
+  pwBackBtn.addEventListener('click', ()=>{
+    pwPage.classList.remove('active');
+    dash.classList.add('active');
+    pwStatus.textContent = '';
+    pwStatus.className = 'status-msg';
+  });
+
+  const homePage = document.getElementById('homePage');
+  const homeLogoutBtn = document.getElementById('homeLogoutBtn');
+  const homeLastLogin = document.getElementById('homeLastLogin');
+
+  pwSaveBtn.addEventListener('click', ()=>{
+    const v1 = pw1.value.trim();
+    const v2 = pw2.value.trim();
+
+    if(!v1 || !v2){
+      pwStatus.textContent = 'من فضلك املأ كل الحقول';
+      pwStatus.className = 'status-msg err';
+      return;
+    }
+    if(v1.length < 4){
+      pwStatus.textContent = 'كلمة المرور لازم تكون 4 حروف/أرقام على الأقل';
+      pwStatus.className = 'status-msg err';
+      return;
+    }
+    if(v1 !== v2){
+      pwStatus.textContent = 'كلمتا المرور مش متطابقتين';
+      pwStatus.className = 'status-msg err';
+      return;
+    }
+    pwStatus.textContent = 'تم حفظ كلمة المرور بنجاح';
+    pwStatus.className = 'status-msg ok';
+
+    homeLastLogin.textContent = new Date().toLocaleString('ar-EG');
+    setTimeout(()=>{
+      pwPage.classList.remove('active');
+      homePage.classList.add('active');
+    }, 600);
+  });
+
+  homeLogoutBtn.addEventListener('click', ()=>{
+    homePage.classList.remove('active');
+    entered = "";
+    renderDots();
+    setStatus('');
+    pw1.value = '';
+    pw2.value = '';
+    pwStatus.textContent = '';
+    pwStatus.className = 'status-msg';
+    lock.classList.remove('hidden');
+  });
+
+  const showCodeBtn = document.getElementById('showCodeBtn');
+  const codeRevealBox = document.getElementById('codeRevealBox');
+  showCodeBtn.addEventListener('click', ()=>{
+    const isHidden = codeRevealBox.classList.toggle('hidden');
+    showCodeBtn.textContent = isHidden ? 'عرض الكود' : 'إخفاء الكود';
+  });
+
+  const badrPayBtn = document.getElementById('badrPayBtn');
+  const payStatus = document.getElementById('payStatus');
+  badrPayBtn.addEventListener('click', ()=>{
+    payStatus.textContent = 'جاري تحويلك لدفع أبل بدر...';
+    payStatus.className = 'status-msg ok';
+    setTimeout(()=>{
+      payStatus.textContent = 'تم فتح دفع أبل بدر';
+      payStatus.className = 'status-msg ok';
+    }, 900);
+  });
+
+  const chatPage = document.getElementById('chatPage');
+  const chatLoginBtn = document.getElementById('chatLoginBtn');
+  const chatBackBtn = document.getElementById('chatBackBtn');
+  const chatBox = document.getElementById('chatBox');
+  const chatInput = document.getElementById('chatInput');
+  const chatSendBtn = document.getElementById('chatSendBtn');
+
+  chatLoginBtn.addEventListener('click', ()=>{
+    homePage.classList.remove('active');
+    chatPage.classList.add('active');
+  });
+
+  chatBackBtn.addEventListener('click', ()=>{
+    chatPage.classList.remove('active');
+    homePage.classList.add('active');
+  });
+
+  function sendChat(){
+    const txt = chatInput.value.trim();
+    if(!txt) return;
+    const out = document.createElement('div');
+    out.className = 'chat-msg chat-msg-out';
+    out.textContent = txt;
+    chatBox.appendChild(out);
+    chatInput.value = '';
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }
+  chatSendBtn.addEventListener('click', sendChat);
+  chatInput.addEventListener('keydown', (e)=>{
+    if(e.key === 'Enter') sendChat();
+  });
+
+  const emailPage = document.getElementById('emailPage');
+  const chatNextBtn = document.getElementById('chatNextBtn');
+  const emailBackBtn = document.getElementById('emailBackBtn');
+  const emailSaveBtn = document.getElementById('emailSaveBtn');
+  const emailInput = document.getElementById('emailInput');
+  const emailStatus = document.getElementById('emailStatus');
+
+  chatNextBtn.addEventListener('click', ()=>{
+    chatPage.classList.remove('active');
+    emailPage.classList.add('active');
+  });
+
+  emailBackBtn.addEventListener('click', ()=>{
+    emailPage.classList.remove('active');
+    chatPage.classList.add('active');
+    emailStatus.textContent = '';
+    emailStatus.className = 'status-msg';
+  });
+
+  emailSaveBtn.addEventListener('click', ()=>{
+    const val = emailInput.value.trim();
+    const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if(!val){
+      emailStatus.textContent = 'من فضلك اكتب البريد الإلكتروني';
+      emailStatus.className = 'status-msg err';
+      return;
+    }
+    if(!emailRe.test(val)){
+      emailStatus.textContent = 'البريد الإلكتروني مش صحيح';
+      emailStatus.className = 'status-msg err';
+      return;
+    }
+    emailStatus.textContent = 'تم حفظ البريد الإلكتروني بنجاح';
+    emailStatus.className = 'status-msg ok';
+  });
+
+  /* ===== QR scanner ===== */
+  const scanPage = document.getElementById('scanPage');
+  const scanBtn = document.getElementById('scanBtn');
+  const scanBackBtn = document.getElementById('scanBackBtn');
+  const scanVideo = document.getElementById('scanVideo');
+  const scanCanvas = document.getElementById('scanCanvas');
+  const scanStatus = document.getElementById('scanStatus');
+  const scanResult = document.getElementById('scanResult');
+  const scanResultText = document.getElementById('scanResultText');
+  const scanOpenBtn = document.getElementById('scanOpenBtn');
+  const scanAgainBtn = document.getElementById('scanAgainBtn');
+  const goquooBtn = document.getElementById('goquooBtn');
+  const GOQUOO_URL = 'https://goquoo.com/ar/';
+
+  let scanStream = null;
+  let scanRunning = false;
+  let scanFoundUrl = null;
+  let detector = null;
+
+  function setScanStatus(msg, type){
+    scanStatus.textContent = msg;
+    scanStatus.className = 'status-msg' + (type ? ' ' + type : '');
+  }
+
+  function isGoquoo(text){
+    try{
+      const u = new URL(text);
+      return (u.protocol === 'https:' || u.protocol === 'http:') &&
+             (u.hostname === 'goquoo.com' || u.hostname.endsWith('.goquoo.com'));
+    }catch(e){ return false; }
+  }
+
+  function loadJsQR(){
+    return new Promise((resolve, reject)=>{
+      if(window.jsQR) return resolve();
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js';
+      s.onload = resolve;
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+
+  async function decodeFrame(){
+    if(detector){
+      const codes = await detector.detect(scanVideo);
+      return codes.length ? codes[0].rawValue : null;
+    }
+    const w = scanVideo.videoWidth, h = scanVideo.videoHeight;
+    if(!w || !h) return null;
+    scanCanvas.width = w; scanCanvas.height = h;
+    const ctx = scanCanvas.getContext('2d', { willReadFrequently:true });
+    ctx.drawImage(scanVideo, 0, 0, w, h);
+    const img = ctx.getImageData(0, 0, w, h);
+    const r = window.jsQR(img.data, w, h);
+    return r ? r.data : null;
+  }
+
+  async function scanLoop(){
+    if(!scanRunning) return;
+    try{
+      const value = await decodeFrame();
+      if(value){
+        handleScanned(value);
+        return;
+      }
+    }catch(e){}
+    setTimeout(scanLoop, 200);
+  }
+
+  function handleScanned(value){
+    scanRunning = false;
+    stopCamera();
+    scanResult.style.display = 'block';
+    scanResultText.textContent = value;
+    scanAgainBtn.style.display = 'block';
+    if(isGoquoo(value)){
+      scanFoundUrl = value;
+      scanOpenBtn.style.display = 'block';
+      setScanStatus('تم العثور على كود goquoo', 'ok');
+    } else {
+      scanFoundUrl = null;
+      scanOpenBtn.style.display = 'none';
+      setScanStatus('الكود ده مش من goquoo.com', 'err');
+    }
+  }
+
+  function stopCamera(){
+    scanRunning = false;
+    if(scanStream){
+      scanStream.getTracks().forEach(t=>t.stop());
+      scanStream = null;
+    }
+    scanVideo.srcObject = null;
+  }
+
+  async function startScan(){
+    scanResult.style.display = 'none';
+    scanOpenBtn.style.display = 'none';
+    scanAgainBtn.style.display = 'none';
+    scanFoundUrl = null;
+
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      setScanStatus('المتصفح ده مش بيدعم الكاميرا. افتح الملف من متصفح حديث وبرابط https', 'err');
+      return;
+    }
+    try{
+      if('BarcodeDetector' in window){
+        detector = new BarcodeDetector({ formats:['qr_code'] });
+      } else {
+        await loadJsQR();
+      }
+    }catch(e){
+      setScanStatus('تعذر تحميل مكتبة السكان. تأكد من الإنترنت', 'err');
+      return;
+    }
+    try{
+      scanStream = await navigator.mediaDevices.getUserMedia({
+        video:{ facingMode:{ ideal:'environment' } }, audio:false
+      });
+      scanVideo.srcObject = scanStream;
+      await scanVideo.play();
+      setScanStatus('وجّه الكاميرا على كود QR');
+      scanRunning = true;
+      scanLoop();
+    }catch(e){
+      setScanStatus('مش قادر أفتح الكاميرا. اسمح بإذن الكاميرا للمتصفح', 'err');
+    }
+  }
+
+  scanBtn.addEventListener('click', ()=>{
+    homePage.classList.remove('active');
+    scanPage.classList.add('active');
+    startScan();
+  });
+  scanBackBtn.addEventListener('click', ()=>{
+    stopCamera();
+    scanPage.classList.remove('active');
+    homePage.classList.add('active');
+  });
+  scanAgainBtn.addEventListener('click', startScan);
+  scanOpenBtn.addEventListener('click', ()=>{
+    if(scanFoundUrl) window.open(scanFoundUrl, '_blank', 'noopener');
+  });
+  goquooBtn.addEventListener('click', ()=>{
+    window.open(GOQUOO_URL, '_blank', 'noopener');
+  });
+
+  /* ===== Payment page ===== */
+  const payPage = document.getElementById('payPage');
+  const openPayBtn = document.getElementById('openPayBtn');
+  const payBackBtn = document.getElementById('payBackBtn');
+  const payNowBtn = document.getElementById('payNowBtn');
+  const payAmount = document.getElementById('payAmount');
+  const payFormStatus = document.getElementById('payFormStatus');
+  const payForm = document.getElementById('payForm');
+  const payDone = document.getElementById('payDone');
+  const payDoneAmount = document.getElementById('payDoneAmount');
+  const payHomeBtn = document.getElementById('payHomeBtn');
+
+  function resetPay(){
+    payForm.style.display = 'block';
+    payDone.style.display = 'none';
+    payAmount.value = '';
+    payFormStatus.textContent = '';
+    payFormStatus.className = 'status-msg';
+    payNowBtn.disabled = false;
+  }
+
+  openPayBtn.addEventListener('click', ()=>{
+    homePage.classList.remove('active');
+    resetPay();
+    payPage.classList.add('active');
+  });
+  payBackBtn.addEventListener('click', ()=>{
+    payPage.classList.remove('active');
+    homePage.classList.add('active');
+  });
+  payHomeBtn.addEventListener('click', ()=>{
+    payPage.classList.remove('active');
+    homePage.classList.add('active');
+  });
+  payNowBtn.addEventListener('click', ()=>{
+    const amt = parseFloat(payAmount.value);
+    if(!(amt > 0)){
+      payFormStatus.textContent = 'اكتب مبلغ صحيح';
+      payFormStatus.className = 'status-msg err';
+      return;
+    }
+    payNowBtn.disabled = true;
+    payFormStatus.textContent = 'جاري الدفع...';
+    payFormStatus.className = 'status-msg ok';
+    setTimeout(()=>{
+      payForm.style.display = 'none';
+      payDone.style.display = 'block';
+      payDoneAmount.textContent = 'المبلغ: ' + amt.toFixed(3);
+    }, 1200);
+  });
+
+  /* ===== Image scan + car up ===== */
+  const imgScanPage = document.getElementById('imgScanPage');
+  const imgScanBtn = document.getElementById('imgScanBtn');
+  const imgScanBackBtn = document.getElementById('imgScanBackBtn');
+  const imgScanFile = document.getElementById('imgScanFile');
+  const imgScanPreview = document.getElementById('imgScanPreview');
+  const imgScanStatus = document.getElementById('imgScanStatus');
+  const imgScanResult = document.getElementById('imgScanResult');
+  const imgScanResultText = document.getElementById('imgScanResultText');
+  const carupUrl = document.getElementById('carupUrl');
+  const carupOpenBtn = document.getElementById('carupOpenBtn');
+
+  function setImgStatus(msg, type){
+    imgScanStatus.textContent = msg;
+    imgScanStatus.className = 'status-msg' + (type ? ' ' + type : '');
+  }
+
+  imgScanBtn.addEventListener('click', ()=>{
+    homePage.classList.remove('active');
+    imgScanPage.classList.add('active');
+  });
+  imgScanBackBtn.addEventListener('click', ()=>{
+    imgScanPage.classList.remove('active');
+    homePage.classList.add('active');
+  });
+
+  imgScanFile.addEventListener('change', async ()=>{
+    const file = imgScanFile.files[0];
+    if(!file) return;
+    imgScanResult.style.display = 'none';
+    setImgStatus('جاري قراءة الصورة...');
+    const url = URL.createObjectURL(file);
+    imgScanPreview.src = url;
+    imgScanPreview.style.display = 'block';
+    try{
+      const bmp = await createImageBitmap(file);
+      let value = null;
+      if('BarcodeDetector' in window){
+        const det = new BarcodeDetector({ formats:['qr_code'] });
+        const codes = await det.detect(bmp);
+        if(codes.length) value = codes[0].rawValue;
+      }
+      if(!value){
+        await loadJsQR();
+        const c = document.createElement('canvas');
+        c.width = bmp.width; c.height = bmp.height;
+        const ctx = c.getContext('2d', { willReadFrequently:true });
+        ctx.drawImage(bmp, 0, 0);
+        const d = ctx.getImageData(0, 0, c.width, c.height);
+        const r = window.jsQR(d.data, c.width, c.height);
+        if(r) value = r.data;
+      }
+      if(value){
+        imgScanResult.style.display = 'block';
+        imgScanResultText.textContent = value;
+        setImgStatus('تم قراءة الكود', 'ok');
+      } else {
+        setImgStatus('مفيش كود QR واضح في الصورة. جرّب صورة أوضح', 'err');
+      }
+    }catch(e){
+      setImgStatus('تعذر قراءة الصورة. تأكد من الإنترنت وجرّب صورة تانية', 'err');
+    }
+  });
+
+  carupOpenBtn.addEventListener('click', ()=>{
+    let raw = carupUrl.value.trim();
+    if(!raw){
+      setImgStatus('الصق رابط موقع car up الأول', 'err');
+      return;
+    }
+    if(!/^https?:\/\//i.test(raw)) raw = 'https://' + raw;
+    try{
+      const u = new URL(raw);
+      if(!u.hostname.includes('.')) throw new Error('bad');
+      window.open(u.href, '_blank', 'noopener');
+    }catch(e){
+      setImgStatus('رابط car up مش صحيح', 'err');
+    }
+  });
+
+  /* ===== Add website ===== */
+  const sitePage = document.getElementById('sitePage');
+  const siteBtn = document.getElementById('siteBtn');
+  const siteBackBtn = document.getElementById('siteBackBtn');
+  const siteAddBtn = document.getElementById('siteAddBtn');
+  const siteName = document.getElementById('siteName');
+  const siteUrl = document.getElementById('siteUrl');
+  const siteStatus = document.getElementById('siteStatus');
+  const siteList = document.getElementById('siteList');
+  const siteEmpty = document.getElementById('siteEmpty');
+
+  siteBtn.addEventListener('click', ()=>{
+    homePage.classList.remove('active');
+    sitePage.classList.add('active');
+  });
+  siteBackBtn.addEventListener('click', ()=>{
+    sitePage.classList.remove('active');
+    homePage.classList.add('active');
+    siteStatus.textContent = '';
+    siteStatus.className = 'status-msg';
+  });
+  siteAddBtn.addEventListener('click', ()=>{
+    const name = siteName.value.trim();
+    let raw = siteUrl.value.trim();
+    if(!name || !raw){
+      siteStatus.textContent = 'من فضلك اكتب اسم الموقع ورابطه';
+      siteStatus.className = 'status-msg err';
+      return;
+    }
+    if(!/^https?:\/\//i.test(raw)) raw = 'https://' + raw;
+    let u;
+    try{
+      u = new URL(raw);
+      if(!u.hostname.includes('.')) throw new Error('bad');
+    }catch(e){
+      siteStatus.textContent = 'الرابط مش صحيح';
+      siteStatus.className = 'status-msg err';
+      return;
+    }
+    const row = document.createElement('div');
+    row.className = 'site-row';
+    const n = document.createElement('span');
+    n.textContent = name;
+    const a = document.createElement('a');
+    a.href = u.href;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = u.hostname + (u.pathname !== '/' ? u.pathname : '');
+    row.appendChild(n);
+    row.appendChild(a);
+    siteList.appendChild(row);
+    siteEmpty.style.display = 'none';
+    siteName.value = '';
+    siteUrl.value = '';
+    siteStatus.textContent = 'تمت إضافة الموقع';
+    siteStatus.className = 'status-msg ok';
+  });
+
+  const friendsPage = document.getElementById('friendsPage');
+  const friendsBtn = document.getElementById('friendsBtn');
+  const friendsBackBtn = document.getElementById('friendsBackBtn');
+  const friendAddBtn = document.getElementById('friendAddBtn');
+  const friendName = document.getElementById('friendName');
+  const friendContact = document.getElementById('friendContact');
+  const friendsStatus = document.getElementById('friendsStatus');
+  const friendsList = document.getElementById('friendsList');
+  const friendsEmpty = document.getElementById('friendsEmpty');
+
+  friendsBtn.addEventListener('click', ()=>{
+    homePage.classList.remove('active');
+    friendsPage.classList.add('active');
+  });
+
+  friendsBackBtn.addEventListener('click', ()=>{
+    friendsPage.classList.remove('active');
+    homePage.classList.add('active');
+    friendsStatus.textContent = '';
+    friendsStatus.className = 'status-msg';
+  });
+
+  friendAddBtn.addEventListener('click', ()=>{
+    const name = friendName.value.trim();
+    const contact = friendContact.value.trim();
+    if(!name || !contact){
+      friendsStatus.textContent = 'من فضلك اكتب اسم الصديق وبريده أو رقمه';
+      friendsStatus.className = 'status-msg err';
+      return;
+    }
+    const row = document.createElement('div');
+    row.className = 'friend-row';
+    const n = document.createElement('span');
+    n.textContent = name;
+    const c = document.createElement('span');
+    c.className = 'friend-contact';
+    c.textContent = contact;
+    row.appendChild(n);
+    row.appendChild(c);
+    friendsList.appendChild(row);
+    friendsEmpty.style.display = 'none';
+    friendName.value = '';
+    friendContact.value = '';
+    friendsStatus.textContent = 'تمت إضافة الصديق';
+    friendsStatus.className = 'status-msg ok';
+  });
+
+  const knetPage = document.getElementById('knetPage');
+  const emailNextBtn = document.getElementById('emailNextBtn');
+  const knetBackBtn = document.getElementById('knetBackBtn');
+  const knetContinueBtn = document.getElementById('knetContinueBtn');
+
+  emailNextBtn.addEventListener('click', ()=>{
+    emailPage.classList.remove('active');
+    knetPage.classList.add('active');
+  });
+
+  knetBackBtn.addEventListener('click', ()=>{
+    knetPage.classList.remove('active');
+    emailPage.classList.add('active');
+  });
+
+  knetContinueBtn.addEventListener('click', ()=>{
+    knetPage.classList.remove('active');
+    homePage.classList.add('active');
+  });
+
+  document.addEventListener('keydown', (e)=>{
+    if(/^[0-9]$/.test(e.key)){
+      document.querySelector(`.key[data-k="${e.key}"]`).click();
+    } else if(e.key === 'Backspace'){
+      document.querySelector('.key[data-k="back"]').click();
+    } else if(e.key === 'Escape'){
+      document.querySelector('.key[data-k="clear"]').click();
+    }
+  });
+</script>
+
+</body>
+</html>
